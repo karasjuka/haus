@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>HausMeasure — Voice Room Measurements</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%8F%3C/text%3E%3C/svg%3E" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <span class="brand-mark">📏</span>
+      <div>
+        <h1>HausMeasure</h1>
+        <p class="tagline">Walk your house. Speak the numbers.</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <label class="unit-select">
+        Display
+        <select id="unitSelect" aria-label="Display unit">
+          <option value="m">meters</option>
+          <option value="cm">centimeters</option>
+          <option value="ftin">feet &amp; inches</option>
+        </select>
+      </label>
+      <button id="summaryBtn" class="btn btn-ghost" type="button">Summary</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Rooms sidebar -->
+    <aside class="rooms-panel">
+      <div class="panel-head">
+        <h2>Rooms</h2>
+        <button id="addRoomBtn" class="btn btn-small" type="button">+ Room</button>
+      </div>
+      <ul id="roomList" class="room-list"></ul>
+      <p id="emptyRoomsHint" class="hint">No rooms yet. Say <em>"New room kitchen"</em> or tap <strong>+ Room</strong>.</p>
+    </aside>
+
+    <!-- Active room detail -->
+    <section class="room-detail" id="roomDetail">
+      <div class="empty-state" id="detailEmpty">
+        <div class="empty-illustration">🏠</div>
+        <h2>Pick or create a room to start</h2>
+        <p>Then press the microphone and talk through the measurements as you walk.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Voice command bar -->
+  <div class="voice-bar">
+    <div class="voice-transcript" id="transcript" aria-live="polite">
+      <span class="transcript-placeholder">Press the mic and speak…</span>
+    </div>
+    <div class="voice-controls">
+      <button id="helpBtn" class="btn btn-ghost btn-round" type="button" title="Voice command help" aria-label="Help">?</button>
+      <button id="micBtn" class="mic-btn" type="button" aria-label="Start voice input">
+        <span class="mic-icon">🎤</span>
+        <span class="mic-label">Speak</span>
+      </button>
+      <label class="continuous-toggle" title="Keep listening between commands">
+        <input type="checkbox" id="continuousToggle" />
+        <span>Hands-free</span>
+      </label>
+    </div>
+  </div>
+
+  <!-- Help modal -->
+  <div class="modal-backdrop" id="helpModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <div class="modal-head">
+        <h2 id="helpTitle">Voice commands</h2>
+        <button class="modal-close" data-close-modal type="button" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <h3>Rooms</h3>
+        <ul class="cmd-list">
+          <li><code>New room living room</code> — create &amp; switch to it</li>
+          <li><code>Go to kitchen</code> — switch to an existing room</li>
+          <li><code>Delete room</code> — remove the current room</li>
+        </ul>
+        <h3>Room dimensions</h3>
+        <ul class="cmd-list">
+          <li><code>Length 4 meters 20</code> → 4.20 m</li>
+          <li><code>Width 3 point 5 meters</code> → 3.50 m</li>
+          <li><code>Ceiling height 2 meters 40</code></li>
+          <li><code>Length 350</code> → 350 cm · <code>Length 4</code> → 4 m (no unit: small = m, large = cm)</li>
+        </ul>
+        <h3>Windows, doors &amp; items</h3>
+        <ul class="cmd-list">
+          <li><code>Window 120 by 80</code> — width × height in cm</li>
+          <li><code>Door 90 by 210</code></li>
+          <li><code>Add radiator 60 by 90</code> — any custom item</li>
+          <li><code>Note socket behind the sofa</code> — free text note</li>
+        </ul>
+        <h3>Other</h3>
+        <ul class="cmd-list">
+          <li><code>Undo</code> — remove the last thing added</li>
+          <li><code>Read summary</code> — hear the room summary</li>
+        </ul>
+        <p class="hint">Units understood: meters (m), centimeters (cm), millimeters (mm), feet (ft), inches (in). Say <code>point</code> for decimals. A number after "meters" is read as extra centimeters (e.g. <em>4 meters 20</em> = 4.20 m).</p>
+        <p class="hint">Voice recognition needs Chrome, Edge, or Safari and a working microphone. Everything is saved on this device only.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary modal -->
+  <div class="modal-backdrop" id="summaryModal" hidden>
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="summaryTitle">
+      <div class="modal-head">
+        <h2 id="summaryTitle">House summary</h2>
+        <button class="modal-close" data-close-modal type="button" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body" id="summaryBody"></div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" id="copyBtn" type="button">Copy text</button>
+        <button class="btn btn-ghost" id="exportJsonBtn" type="button">Export JSON</button>
+        <button class="btn btn-ghost" id="exportCsvBtn" type="button">Export CSV</button>
+        <button class="btn" id="printBtn" type="button">Print / PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
